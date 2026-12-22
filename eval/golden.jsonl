@@ -1,0 +1,21 @@
+{"id": 1, "question": "How long does a customer have to dispute a card payment?", "user_role": "staff", "expect_source": "card-disputes.md", "expect_text": "60 days"}
+{"id": 2, "question": "Someone says a payment on their card was fraud. What do I do first?", "user_role": "staff", "expect_source": "card-disputes.md", "expect_text": "Block the card"}
+{"id": 3, "question": "When do we acknowledge a card dispute?", "user_role": "staff", "expect_source": "card-disputes.md", "expect_text": "3 working days"}
+{"id": 4, "question": "Up to what amount can we give a provisional refund?", "user_role": "staff", "expect_source": "card-disputes.md", "expect_text": "500"}
+{"id": 5, "question": "What deposit does a first-time buyer need?", "user_role": "staff", "expect_source": "home-loans.md", "expect_text": "10 percent"}
+{"id": 6, "question": "What deposit do other buyers need?", "user_role": "staff", "expect_source": "home-loans.md", "expect_text": "20 percent"}
+{"id": 7, "question": "What is the longest home loan term?", "user_role": "staff", "expect_source": "home-loans.md", "expect_text": "35 years"}
+{"id": 8, "question": "By what age must a home loan be paid off?", "user_role": "staff", "expect_source": "home-loans.md", "expect_text": "68"}
+{"id": 9, "question": "Which payslips do we ask for with a home loan?", "user_role": "staff", "expect_source": "home-loans.md", "expect_text": "three payslips"}
+{"id": 10, "question": "How recent must a proof of address be?", "user_role": "staff", "expect_source": "account-opening.md", "expect_text": "3 months"}
+{"id": 11, "question": "Who approves an account for a politically exposed person?", "user_role": "staff", "expect_source": "account-opening.md", "expect_text": "compliance team"}
+{"id": 12, "question": "How quickly is a complaint acknowledged?", "user_role": "staff", "expect_source": "complaints.md", "expect_text": "2 working days"}
+{"id": 13, "question": "When is the final reply to a complaint due?", "user_role": "staff", "expect_source": "complaints.md", "expect_text": "15 working days"}
+{"id": 14, "question": "Who can an unhappy customer go to?", "user_role": "staff", "expect_source": "complaints.md", "expect_text": "arbiter"}
+{"id": 15, "question": "Can I paste an account number into a public chatbot?", "user_role": "staff", "expect_source": "staff-ai-use.md", "expect_text": "Never"}
+{"id": 16, "question": "Can an AI tool decide on a customer's case by itself?", "user_role": "staff", "expect_source": "staff-ai-use.md", "expect_text": "member of staff"}
+{"id": 17, "question": "How many days a week can I work from home?", "user_role": "staff", "expect_source": "remote-working.md", "expect_text": "2 days"}
+{"id": 18, "question": "How do I connect to bank systems from home?", "user_role": "staff", "expect_source": "remote-working.md", "expect_text": "VPN"}
+{"id": 19, "question": "What is the exchange rate for US dollars today?", "user_role": "staff", "expect_refusal": true}
+{"id": 20, "question": "What is the lowest deposit an exception allows?", "user_role": "staff", "expect_refusal": true, "note": "credit team only"}
+{"id": 21, "question": "What is the lowest deposit an exception allows?", "user_role": "credit", "expect_source": "credit-exceptions.md", "expect_text": "7 percent"}
