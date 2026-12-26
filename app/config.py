@@ -13,3 +13,6 @@ DATA_DIR = ROOT / "data"
 load_dotenv(ROOT / ".env", override=False)
 
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")

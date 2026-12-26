@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from app import config
+from app.embeddings import embed
 
 
 def read_document(path: Path) -> tuple[dict, str]:
@@ -70,13 +71,27 @@ def chunk_documents(folder: Path, size: int) -> list[dict]:
     return chunks
 
 
+def build_index(folder: Path, size: int) -> dict:
+    """Chunk the documents and, unless the provider is fake, add a vector to each chunk."""
+    chunks = chunk_documents(folder, size)
+    index = {"provider": config.LLM_PROVIDER, "embed_model": None, "chunks": chunks}
+    # fake mode searches by keyword, so it needs no vectors
+    if config.LLM_PROVIDER != "fake":
+        texts = [f"{chunk['heading']}\n{chunk['text']}" for chunk in chunks]
+        for chunk, vector in zip(chunks, embed(texts, "document")):
+            chunk["embedding"] = vector
+        index["embed_model"] = config.EMBED_MODEL
+    return index
+
+
 def main() -> None:
-    chunks = chunk_documents(config.POLICIES_DIR, config.CHUNK_SIZE)
+    index = build_index(config.POLICIES_DIR, config.CHUNK_SIZE)
+    chunks = index["chunks"]
     config.DATA_DIR.mkdir(exist_ok=True)
     index_path = config.DATA_DIR / "index.json"
-    index_path.write_text(json.dumps(chunks, indent=2), encoding="utf-8")
+    index_path.write_text(json.dumps(index, indent=2), encoding="utf-8")
     files = {chunk["file"] for chunk in chunks}
-    print(f"{len(chunks)} chunks from {len(files)} files written to {index_path}")
+    print(f"{len(chunks)} chunks from {len(files)} files written to {index_path} (provider: {config.LLM_PROVIDER})")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import pytest
 
 from app import config
-from app.ingest import chunk_documents, read_document, split_long
+from app.ingest import build_index, chunk_documents, read_document, split_long
 
 
 def test_one_chunk_per_section():
@@ -29,3 +29,9 @@ def test_missing_audience_is_an_error(tmp_path):
     path.write_text("---\nversion: 1\n---\n## A\ntext\n")
     with pytest.raises(ValueError):
         read_document(path)
+
+
+def test_fake_index_has_no_vectors():
+    index = build_index(config.POLICIES_DIR, 800)
+    assert index["provider"] == "fake"
+    assert all("embedding" not in chunk for chunk in index["chunks"])
