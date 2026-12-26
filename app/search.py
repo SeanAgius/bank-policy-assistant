@@ -1,4 +1,4 @@
-"""Find the chunks closest to a question: python -m app.search "question" [user_role]"""
+"""Find the chunks that best match a question: python -m app.search "question" [user_role]"""
 
 import json
 import math
@@ -6,6 +6,7 @@ import sys
 
 from app import config
 from app.embeddings import embed
+from app.keyword_search import keyword_scores
 
 
 def load_index() -> list[dict]:
@@ -30,34 +31,71 @@ def cosine(a: list[float], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b)) / lengths if lengths else 0.0
 
 
-def rank(query: list[float], chunks: list[dict], user_role: str, top_k: int) -> list[dict]:
-    """Return the top_k closest chunks this role may read, best first."""
+def best_first(chunks: list[dict], scores: list[float]) -> list[tuple[float, dict]]:
+    return sorted(zip(scores, chunks), key=lambda pair: pair[0], reverse=True)
+
+
+def by_vector(query: list[float], chunks: list[dict]) -> list[tuple[float, dict]]:
+    return best_first(chunks, [cosine(query, chunk["embedding"]) for chunk in chunks])
+
+
+def by_keyword(question: str, chunks: list[dict]) -> list[tuple[float, dict]]:
+    ranked = best_first(chunks, keyword_scores(question, chunks))
+    return [(score, chunk) for score, chunk in ranked if score > 0]
+
+
+def combine(*rankings: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
+    """Reciprocal rank fusion: score by position, since the two score scales differ."""
+    totals, found = {}, {}
+    for ranking in rankings:
+        for position, (_, chunk) in enumerate(ranking, start=1):
+            key = id(chunk)
+            totals[key] = totals.get(key, 0.0) + 1 / (60 + position)
+            found[key] = chunk
+    return best_first(list(found.values()), list(totals.values()))
+
+
+def search_mode() -> str:
+    # fake mode has no model, so it can only match words
+    if config.LLM_PROVIDER == "fake":
+        return "keyword"
+    if config.SEARCH_MODE not in ("vector", "keyword", "hybrid"):
+        raise ValueError(f"SEARCH_MODE must be vector, keyword or hybrid, not {config.SEARCH_MODE!r}")
+    return config.SEARCH_MODE
+
+
+def search(question: str, user_role: str) -> list[dict]:
+    """Return the TOP_K best chunks this role may read, best first."""
+    mode = search_mode()
     # Filter before ranking, so restricted text never leaves this function.
-    results = [
+    chunks = [chunk for chunk in load_index() if allowed(chunk, user_role)]
+    if mode == "keyword":
+        ranked = by_keyword(question, chunks)
+    else:
+        ranked = by_vector(embed([question], "query")[0], chunks)
+        if mode == "hybrid":
+            ranked = combine(ranked, by_keyword(question, chunks))
+    return [
         {
             "file": chunk["file"],
             "heading": chunk["heading"],
             "text": chunk["text"],
-            "score": cosine(query, chunk["embedding"]),
+            "score": score,
         }
-        for chunk in chunks
-        if allowed(chunk, user_role)
+        for score, chunk in ranked[: config.TOP_K]
     ]
-    return sorted(results, key=lambda result: result["score"], reverse=True)[:top_k]
-
-
-def vector_search(question: str, user_role: str) -> list[dict]:
-    chunks = load_index()
-    query = embed([question], "query")[0]
-    return rank(query, chunks, user_role, config.TOP_K)
 
 
 def main() -> None:
     if len(sys.argv) < 2:
         sys.exit('Usage: python -m app.search "question" [user_role]')
     user_role = sys.argv[2] if len(sys.argv) > 2 else "staff"
-    for result in vector_search(sys.argv[1], user_role):
-        print(f"{result['score']:.2f}  {result['file']}  |  {result['heading']}")
+    results = search(sys.argv[1], user_role)
+    print(f"mode: {search_mode()}")
+    if not results:
+        print("no matches")
+    for result in results:
+        print(f"{result['score']:.3f}  {result['file']}  |  {result['heading']}")
 
 
 if __name__ == "__main__":
