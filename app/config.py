@@ -1,0 +1,23 @@
+"""Settings, read from the environment (and from .env if there is one)."""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+POLICIES_DIR = ROOT / "policies"
+DATA_DIR = ROOT / "data"
+
+# override=False: a real environment variable beats the same line in .env
+load_dotenv(ROOT / ".env", override=False)
+
+CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "800"))
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
+TOP_K = int(os.getenv("TOP_K", "3"))
+SEARCH_MODE = os.getenv("SEARCH_MODE", "vector")  # vector, keyword or hybrid
+CHAT_MODEL = os.getenv("CHAT_MODEL", "llama3.2")
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v1")
+PROMPTS_DIR = ROOT / "prompts"
