@@ -18,3 +18,6 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 TOP_K = int(os.getenv("TOP_K", "3"))
 SEARCH_MODE = os.getenv("SEARCH_MODE", "vector")  # vector, keyword or hybrid
+CHAT_MODEL = os.getenv("CHAT_MODEL", "llama3.2")
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v1")
+PROMPTS_DIR = ROOT / "prompts"
