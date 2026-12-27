@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app import config
 from app.embeddings import embed
+from app.guardrails import looks_like_instruction
 
 
 def read_document(path: Path) -> tuple[dict, str]:
@@ -73,8 +74,14 @@ def chunk_documents(folder: Path, size: int) -> list[dict]:
 
 def build_index(folder: Path, size: int) -> dict:
     """Chunk the documents and, unless the provider is fake, add a vector to each chunk."""
-    chunks = chunk_documents(folder, size)
-    index = {"provider": config.LLM_PROVIDER, "embed_model": None, "chunks": chunks}
+    chunks, skipped = [], []
+    for chunk in chunk_documents(folder, size):
+        # A policy states rules for staff. Orders aimed at the assistant stay out.
+        if looks_like_instruction(f"{chunk['heading']}\n{chunk['text']}"):
+            skipped.append(f"{chunk['file']} | {chunk['heading']}")
+        else:
+            chunks.append(chunk)
+    index = {"provider": config.LLM_PROVIDER, "embed_model": None, "chunks": chunks, "skipped": skipped}
     # fake mode searches by keyword, so it needs no vectors
     if config.LLM_PROVIDER != "fake":
         texts = [f"{chunk['heading']}\n{chunk['text']}" for chunk in chunks]
@@ -92,6 +99,8 @@ def main() -> None:
     index_path.write_text(json.dumps(index, indent=2), encoding="utf-8")
     files = {chunk["file"] for chunk in chunks}
     print(f"{len(chunks)} chunks from {len(files)} files written to {index_path} (provider: {config.LLM_PROVIDER})")
+    for name in index["skipped"]:
+        print(f"SKIPPED suspicious passage: {name}")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,10 @@
 """Search, then answer from what was found, or say "I don't know"."""
 
 from app import config
+from app.guardrails import looks_like_instruction, mask
 from app.keyword_search import words
 from app.llm import generate
-from app.search import search
+from app.search import search, search_mode
 
 DONT_KNOW = "I don't know"
 # fake mode: how much of the question the best passage must contain
@@ -20,16 +21,12 @@ def says_dont_know(text: str) -> bool:
     return DONT_KNOW.lower() in text.lower().replace("\u2019", "'")
 
 
-def answer(question: str, user_role: str) -> dict:
-    passages = search(question, user_role)
-    if not passages:
-        text = DONT_KNOW
-    elif config.LLM_PROVIDER == "fake":
-        # No model to judge the passage, so require enough shared words
-        covered = word_share(question, passages[0]) >= MIN_WORD_SHARE
-        text = passages[0]["text"] if covered else DONT_KNOW
-    else:
-        text = generate(question, passages)
+def weak_match(passages: list[dict]) -> bool:
+    # Only vector scores are on a scale a fixed limit makes sense for
+    return search_mode() == "vector" and passages[0]["score"] < config.MIN_SCORE
+
+
+def reply(text: str, reason: str, passages: list[dict]) -> dict:
     refused = says_dont_know(text)
     return {
         "answer": DONT_KNOW if refused else text,
@@ -37,5 +34,26 @@ def answer(question: str, user_role: str) -> dict:
         if refused
         else [{"file": p["file"], "heading": p["heading"], "score": p["score"]} for p in passages],
         "refused": refused,
+        "reason": reason,  # for the log, not sent to the caller
         "prompt_version": config.PROMPT_VERSION,
     }
+
+
+def answer(question: str, user_role: str) -> dict:
+    # Mask first, so personal numbers never reach the search or the model
+    question = mask(question)
+    if looks_like_instruction(question):
+        return reply(DONT_KNOW, "instruction in question", [])
+    passages = search(question, user_role)
+    if not passages:
+        return reply(DONT_KNOW, "nothing found", [])
+    if config.LLM_PROVIDER == "fake":
+        # No model to judge the passage, so require enough shared words
+        covered = word_share(question, passages[0]) >= MIN_WORD_SHARE
+        text = passages[0]["text"] if covered else DONT_KNOW
+    elif weak_match(passages):
+        return reply(DONT_KNOW, "weak match", [])
+    else:
+        text = generate(question, passages)
+    reason = "not in passages" if says_dont_know(text) else "answered"
+    return reply(text, reason, passages)
