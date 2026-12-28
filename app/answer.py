@@ -1,6 +1,6 @@
 """Search, then answer from what was found, or say "I don't know"."""
 
-from app import config, openai_client
+from app import config, content_safety, openai_client
 from app.guardrails import looks_like_instruction, mask
 from app.keyword_search import words
 from app.llm import generate
@@ -27,7 +27,9 @@ def weak_match(passages: list[dict]) -> bool:
 
 
 def unsafe(text: str) -> bool:
-    # only OpenAI mode has a content safety service; if the check fails, so does the request
+    # if the safety check itself fails, so does the request
+    if config.CONTENT_SAFETY == "azure":
+        return content_safety.harmful(text)
     return config.LLM_PROVIDER == "openai" and openai_client.flagged(text)
 
 
@@ -52,6 +54,11 @@ def answer(question: str, user_role: str) -> dict:
     if unsafe(question):
         return reply(DONT_KNOW, "unsafe question", [])
     passages = search(question, user_role)
+    if passages and config.CONTENT_SAFETY == "azure":
+        attack, hidden = content_safety.attacks(question, [p["text"] for p in passages])
+        if attack:
+            return reply(DONT_KNOW, "prompt attack", [])
+        passages = [p for p, bad in zip(passages, hidden) if not bad]
     if not passages:
         return reply(DONT_KNOW, "nothing found", [])
     if config.LLM_PROVIDER == "fake":
