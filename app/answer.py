@@ -1,6 +1,6 @@
 """Search, then answer from what was found, or say "I don't know"."""
 
-from app import config
+from app import config, openai_client
 from app.guardrails import looks_like_instruction, mask
 from app.keyword_search import words
 from app.llm import generate
@@ -23,7 +23,12 @@ def says_dont_know(text: str) -> bool:
 
 def weak_match(passages: list[dict]) -> bool:
     # Only vector scores are on a scale a fixed limit makes sense for
-    return search_mode() == "vector" and passages[0]["score"] < config.MIN_SCORE
+    return search_mode() == "vector" and passages[0]["score"] < config.min_score()
+
+
+def unsafe(text: str) -> bool:
+    # only OpenAI mode has a content safety service; if the check fails, so does the request
+    return config.LLM_PROVIDER == "openai" and openai_client.flagged(text)
 
 
 def reply(text: str, reason: str, passages: list[dict]) -> dict:
@@ -44,6 +49,8 @@ def answer(question: str, user_role: str) -> dict:
     question = mask(question)
     if looks_like_instruction(question):
         return reply(DONT_KNOW, "instruction in question", [])
+    if unsafe(question):
+        return reply(DONT_KNOW, "unsafe question", [])
     passages = search(question, user_role)
     if not passages:
         return reply(DONT_KNOW, "nothing found", [])
@@ -55,5 +62,7 @@ def answer(question: str, user_role: str) -> dict:
         return reply(DONT_KNOW, "weak match", [])
     else:
         text = generate(question, passages)
+        if unsafe(text):
+            return reply(DONT_KNOW, "unsafe answer", [])
     reason = "not in passages" if says_dont_know(text) else "answered"
     return reply(text, reason, passages)

@@ -4,11 +4,14 @@ import json
 import urllib.error
 import urllib.request
 
-from app import config
+from app import config, openai_client
 
 
 def embed(texts: list[str], kind: str) -> list[list[float]]:
     """One vector per text. kind is "document" (a policy chunk) or "query" (a question)."""
+    if config.LLM_PROVIDER == "openai":
+        reply = openai_client.post("/embeddings", {"model": config.embed_model(), "input": texts})
+        return [item["embedding"] for item in sorted(reply["data"], key=lambda item: item["index"])]
     if config.LLM_PROVIDER != "ollama":
         raise ValueError(f"No embeddings for LLM_PROVIDER={config.LLM_PROVIDER!r}")
     # nomic models are trained to be told which side of the search a text is on

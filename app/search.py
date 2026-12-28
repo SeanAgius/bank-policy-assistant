@@ -15,7 +15,7 @@ def load_index() -> list[dict]:
         raise RuntimeError("No index yet. Run: python -m app.ingest")
     index = json.loads(path.read_text(encoding="utf-8"))
     # Vectors from different models cannot be compared, so refuse a stale index.
-    wrong_model = config.LLM_PROVIDER != "fake" and index["embed_model"] != config.EMBED_MODEL
+    wrong_model = config.LLM_PROVIDER != "fake" and index["embed_model"] != config.embed_model()
     if index["provider"] != config.LLM_PROVIDER or wrong_model:
         raise RuntimeError("The index was built with other settings. Run: python -m app.ingest")
     return index["chunks"]

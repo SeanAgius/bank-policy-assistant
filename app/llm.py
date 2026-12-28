@@ -4,7 +4,7 @@ import json
 import urllib.error
 import urllib.request
 
-from app import config
+from app import config, openai_client
 
 
 def load_prompt() -> str:
@@ -16,18 +16,30 @@ def format_passages(passages: list[dict]) -> str:
     return "\n\n".join(f"[{p['file']} | {p['heading']}]\n{p['text']}" for p in passages)
 
 
+def messages(question: str, passages: list[dict]) -> list[dict]:
+    return [
+        {"role": "system", "content": load_prompt()},
+        {
+            "role": "user",
+            "content": f"Passages:\n{format_passages(passages)}\n\nQuestion: {question}",
+        },
+    ]
+
+
 def generate(question: str, passages: list[dict]) -> str:
+    if config.LLM_PROVIDER == "openai":
+        body = {
+            "model": config.OPENAI_CHAT_MODEL,
+            "messages": messages(question, passages),
+            "reasoning_effort": "none",  # quick and cheap: the answer is in the passages
+        }
+        reply = openai_client.post("/chat/completions", body)
+        return (reply["choices"][0]["message"]["content"] or "").strip()
     if config.LLM_PROVIDER != "ollama":
         raise RuntimeError(f"No chat model for LLM_PROVIDER={config.LLM_PROVIDER!r}")
     body = {
         "model": config.CHAT_MODEL,
-        "messages": [
-            {"role": "system", "content": load_prompt()},
-            {
-                "role": "user",
-                "content": f"Passages:\n{format_passages(passages)}\n\nQuestion: {question}",
-            },
-        ],
+        "messages": messages(question, passages),
         "stream": False,
         "options": {"temperature": 0},  # the same question should give the same answer
     }
