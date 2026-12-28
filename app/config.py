@@ -23,3 +23,17 @@ PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v1")
 PROMPTS_DIR = ROOT / "prompts"
 # vector search only: below this best score, do not even ask the model
 MIN_SCORE = float(os.getenv("MIN_SCORE", "0.55"))
+# OpenAI (LLM_PROVIDER=openai). The key has no default and lives only in .env
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-6-luna")
+OPENAI_EMBED_MODEL = os.getenv("OPENAI_EMBED_MODEL", "text-embedding-3-small")
+# each embedding model scores on its own scale, so it needs its own limit
+OPENAI_MIN_SCORE = float(os.getenv("OPENAI_MIN_SCORE", "0.25"))
+
+
+def embed_model() -> str:
+    return OPENAI_EMBED_MODEL if LLM_PROVIDER == "openai" else EMBED_MODEL
+
+
+def min_score() -> float:
+    return OPENAI_MIN_SCORE if LLM_PROVIDER == "openai" else MIN_SCORE

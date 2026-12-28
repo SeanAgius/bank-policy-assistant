@@ -87,7 +87,7 @@ def build_index(folder: Path, size: int) -> dict:
         texts = [f"{chunk['heading']}\n{chunk['text']}" for chunk in chunks]
         for chunk, vector in zip(chunks, embed(texts, "document")):
             chunk["embedding"] = vector
-        index["embed_model"] = config.EMBED_MODEL
+        index["embed_model"] = config.embed_model()
     return index
 
 
