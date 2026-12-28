@@ -31,6 +31,16 @@ OPENAI_EMBED_MODEL = os.getenv("OPENAI_EMBED_MODEL", "text-embedding-3-small")
 OPENAI_MIN_SCORE = float(os.getenv("OPENAI_MIN_SCORE", "0.25"))
 
 
+# Where to search: local (the file under data/) or azure (Azure AI Search)
+SEARCH_BACKEND = os.getenv("SEARCH_BACKEND", "local")
+# Safety service: auto (OpenAI moderation in openai mode) or azure (Content Safety)
+CONTENT_SAFETY = os.getenv("CONTENT_SAFETY", "auto")
+AZURE_SEARCH_ENDPOINT = os.getenv("AZURE_SEARCH_ENDPOINT", "")
+AZURE_SEARCH_KEY = os.getenv("AZURE_SEARCH_KEY", "")
+AZURE_CONTENT_SAFETY_ENDPOINT = os.getenv("AZURE_CONTENT_SAFETY_ENDPOINT", "")
+AZURE_CONTENT_SAFETY_KEY = os.getenv("AZURE_CONTENT_SAFETY_KEY", "")
+
+
 def embed_model() -> str:
     return OPENAI_EMBED_MODEL if LLM_PROVIDER == "openai" else EMBED_MODEL
 

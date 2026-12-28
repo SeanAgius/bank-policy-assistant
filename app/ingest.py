@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from app import config
+from app import azure_search, config
 from app.embeddings import embed
 from app.guardrails import looks_like_instruction
 
@@ -99,6 +99,9 @@ def main() -> None:
     index_path.write_text(json.dumps(index, indent=2), encoding="utf-8")
     files = {chunk["file"] for chunk in chunks}
     print(f"{len(chunks)} chunks from {len(files)} files written to {index_path} (provider: {config.LLM_PROVIDER})")
+    if config.SEARCH_BACKEND == "azure":
+        azure_search.upload(chunks)
+        print(f"{len(chunks)} chunks uploaded to Azure AI Search")
     for name in index["skipped"]:
         print(f"SKIPPED suspicious passage: {name}")
 

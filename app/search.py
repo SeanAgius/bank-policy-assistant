@@ -4,7 +4,7 @@ import json
 import math
 import sys
 
-from app import config
+from app import azure_search, config
 from app.embeddings import embed
 from app.keyword_search import keyword_scores
 
@@ -56,6 +56,8 @@ def combine(*rankings: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
 
 
 def search_mode() -> str:
+    if config.SEARCH_BACKEND == "azure":
+        return "azure"  # Azure does keyword and vector together and merges them
     # fake mode has no model, so it can only match words
     if config.LLM_PROVIDER == "fake":
         return "keyword"
@@ -67,6 +69,15 @@ def search_mode() -> str:
 def search(question: str, user_role: str) -> list[dict]:
     """Return the TOP_K best chunks this role may read, best first."""
     mode = search_mode()
+    if mode == "azure":
+        vector = None if config.LLM_PROVIDER == "fake" else embed([question], "query")[0]
+        found = azure_search.query(question, vector, user_role, config.TOP_K)
+        # Azure has already filtered by role; check again rather than trust one lock
+        return [
+            {key: chunk[key] for key in ("file", "heading", "text", "score")}
+            for chunk in found
+            if allowed(chunk, user_role)
+        ]
     # Filter before ranking, so restricted text never leaves this function.
     chunks = [chunk for chunk in load_index() if allowed(chunk, user_role)]
     if mode == "keyword":
