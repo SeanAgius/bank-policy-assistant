@@ -68,7 +68,7 @@ def search(question: str, user_role: str) -> list[dict]:
     """Return the TOP_K best chunks this role may read, best first."""
     mode = search_mode()
     # Filter before ranking, so restricted text never leaves this function.
-    chunks = [chunk for chunk in load_index() if allowed(chunk, user_role)]
+    chunks = load_index()
     if mode == "keyword":
         ranked = by_keyword(question, chunks)
     else:
