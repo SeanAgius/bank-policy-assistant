@@ -19,7 +19,7 @@ EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 TOP_K = int(os.getenv("TOP_K", "3"))
 SEARCH_MODE = os.getenv("SEARCH_MODE", "vector")  # vector, keyword or hybrid
 CHAT_MODEL = os.getenv("CHAT_MODEL", "llama3.2")
-PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v1")
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v2")
 PROMPTS_DIR = ROOT / "prompts"
 # vector search only: below this best score, do not even ask the model
 MIN_SCORE = float(os.getenv("MIN_SCORE", "0.55"))
